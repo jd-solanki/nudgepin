@@ -1,0 +1,43 @@
+name: Test
+
+on:
+  workflow_call:
+  push:
+    branches-ignore: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+
+      # GitHub's Linux computers have no user session by default, and the timer runs in one.
+      - name: Start a user session
+        if: runner.os == 'Linux'
+        run: |
+          sudo loginctl enable-linger "$USER"
+          echo "XDG_RUNTIME_DIR=/run/user/$(id -u)" >> "$GITHUB_ENV"
+
+      - run: pnpm test
+        env:
+          NUDGEPIN_TEST_REAL_JOB: '1'
+
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e

@@ -1,16 +1,11 @@
 #!/bin/sh
-# Installs Nudgepin on a Mac and keeps it up to date.
+# Installs Nudgepin on a Mac or on Linux and keeps it up to date. helper.ps1 does the same on Windows.
 # It ships inside the extension, so each update also updates this helper.
 #
 # Usage: sh helper.sh [install | update | uninstall]
 set -eu
 
 RELEASES=${NUDGEPIN_RELEASES_URL:-https://github.com/jd-solanki/nudgepin/releases}
-DIR="$HOME/Library/Application Support/Nudgepin"
-EXTENSION="$DIR/extension"
-LABEL=io.github.jd-solanki.nudgepin
-AGENT="$HOME/Library/LaunchAgents/$LABEL.plist"
-SIX_HOURS=21600
 
 fail() {
   echo "Nudgepin: $1" >&2
@@ -46,11 +41,16 @@ update() {
   fi
 }
 
-stop_agent() {
-  launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
+# --- Mac: launchd ---
+
+LABEL=io.github.jd-solanki.nudgepin
+
+mac_setup() {
+  DIR="$HOME/Library/Application Support/Nudgepin"
+  AGENT="$HOME/Library/LaunchAgents/$LABEL.plist"
 }
 
-start_agent() {
+mac_start_updates() {
   mkdir -p "$(dirname "$AGENT")"
   cat > "$AGENT" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -65,43 +65,106 @@ start_agent() {
     <string>update</string>
   </array>
   <key>RunAtLoad</key><true/>
-  <key>StartInterval</key><integer>$SIX_HOURS</integer>
+  <key>StartInterval</key><integer>21600</integer>
   <key>ProcessType</key><string>Background</string>
 </dict>
 </plist>
 PLIST
-  stop_agent
-  launchctl bootstrap "gui/$(id -u)" "$AGENT" || fail 'could not start the automatic updates. Run the install command again.'
+  launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
+  launchctl bootstrap "gui/$(id -u)" "$AGENT"
 }
+
+mac_stop_updates() {
+  launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
+  rm -f "$AGENT"
+}
+
+mac_paste_steps() {
+  printf %s "$EXTENSION" | pbcopy
+  echo '  3. Press Cmd+Shift+G, then Cmd+V, then Enter. This folder is on your clipboard:'
+}
+
+# --- Linux: systemd ---
+
+linux_setup() {
+  DIR="${XDG_DATA_HOME:-$HOME/.local/share}/nudgepin"
+  UNITS="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+}
+
+linux_start_updates() {
+  mkdir -p "$UNITS"
+  cat > "$UNITS/nudgepin.service" <<UNIT
+[Unit]
+Description=Update Nudgepin
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh "$EXTENSION/helper.sh" update
+UNIT
+  # Persistent runs a check that was missed while the computer was off.
+  cat > "$UNITS/nudgepin.timer" <<UNIT
+[Unit]
+Description=Look for a new version of Nudgepin
+
+[Timer]
+OnCalendar=00/6:00
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
+  systemctl --user daemon-reload && systemctl --user enable --now nudgepin.timer
+}
+
+linux_stop_updates() {
+  systemctl --user disable --now nudgepin.timer 2>/dev/null || true
+  rm -f "$UNITS/nudgepin.service" "$UNITS/nudgepin.timer"
+  systemctl --user daemon-reload 2>/dev/null || true
+}
+
+linux_paste_steps() {
+  echo '  3. Press Ctrl+L, paste this folder, then press Enter:'
+}
+
+# --- Commands ---
 
 install() {
   update
-  start_agent
-  printf %s "$EXTENSION" | pbcopy
+  "${OS}_start_updates" || fail 'is installed, but could not start the automatic updates. Run the install command again.'
   cat <<STEPS
 
-Nudgepin $(version_in "$EXTENSION") is on your Mac, and it keeps itself up to date.
+Nudgepin $(version_in "$EXTENSION") is on your computer, and it keeps itself up to date.
 Add it to Chrome. You do this only once:
 
   1. Open chrome://extensions and turn on Developer mode. Leave it on.
   2. Click "Load unpacked".
-  3. Press Cmd+Shift+G, then Cmd+V, then Enter. The folder is on your clipboard:
+$("${OS}_paste_steps")
      $EXTENSION
-  4. Click "Select".
+  4. Select the folder.
 
 STEPS
 }
 
 uninstall() {
-  stop_agent
-  rm -f "$AGENT"
+  "${OS}_stop_updates"
   rm -rf "$DIR"
-  echo 'Nudgepin is gone from your Mac. Now remove its card in chrome://extensions.'
+  echo 'Nudgepin is gone from your computer. Now remove its card in chrome://extensions.'
 }
 
 # In a function, so that a download that stops halfway runs nothing.
 main() {
-  [ "$(uname)" = Darwin ] || fail 'this helper works only on a Mac. See the README for other computers.'
+  case $(uname) in
+    Darwin) OS=mac ;;
+    Linux) OS=linux ;;
+    *) fail 'this helper works on a Mac and on Linux. For Windows, see the README.' ;;
+  esac
+  for tool in curl unzip; do
+    command -v $tool >/dev/null || fail "needs $tool. Install it, then run this command again."
+  done
+  "${OS}_setup"
+  EXTENSION="$DIR/extension"
+
   case ${1:-install} in
     install) install ;;
     update) update ;;

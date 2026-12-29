@@ -19,7 +19,11 @@ concurrency:
   group: release
 
 jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
   release:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -36,9 +40,6 @@ jobs:
           package-manager-cache: false
 
       - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm exec playwright install --with-deps chromium
 
       - name: Pick the next version
         id: version
@@ -47,7 +48,6 @@ jobs:
           pnpm bumpp package.json --release conventional --current-version "${last#v}" --yes --no-commit --no-tag --no-push
           echo "tag=v$(node -p 'require("./package.json").version')" >> "$GITHUB_OUTPUT"
 
-      - run: pnpm test:e2e
       - run: pnpm zip
 
       - name: Tag this commit
