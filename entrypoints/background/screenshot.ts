@@ -3,8 +3,8 @@ import type { Box } from '@/utils/types'
 import { createCanvas, loadImage, toDataUrl } from './image'
 
 const ACCENT = '#c2410c'
-/** Chrome allows two captures per second. */
-const CAPTURE_COOLDOWN_MS = 600
+/** Chrome allows two captures per second, and refuses all others until that second is over. */
+const CAPTURE_COOLDOWN_MS = 1100
 
 async function captureTab(windowId: number): Promise<string> {
   const capture = () => browser.tabs.captureVisibleTab(windowId, { format: 'png' })
