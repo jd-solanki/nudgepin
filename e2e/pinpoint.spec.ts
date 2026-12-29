@@ -141,6 +141,21 @@ test('follows dark mode', async ({ page, site, openPopup }) => {
   await expect(page.getByRole('dialog')).toHaveCSS('background-color', 'rgb(37, 38, 43)')
 })
 
+test('leaves nothing on the page after a copy', async ({ page, site, openPopup }) => {
+  await page.goto(site)
+  await page.mouse.move(100, 200)
+  const before = await page.screenshot()
+  await startCommenting(page, openPopup)
+  await addComment(page, '#buy', 'Make this green')
+  await page.mouse.move(100, 200)
+  await expect(page.locator('.highlight')).toBeVisible()
+
+  await (await openPopup(page)).copyAndClear('1 comment')
+  await expect(page.locator('.highlight')).toHaveCount(0)
+  await page.locator('body').evaluate(() => (document.activeElement as HTMLElement).blur())
+  await expect.poll(async () => (await page.screenshot()).equals(before)).toBe(true)
+})
+
 test('gives every tab back to the user after a copy', async ({ page, context, site, openPopup }) => {
   await page.goto(site)
   await startCommenting(page, openPopup)
@@ -230,5 +245,18 @@ test.describe('installed later', () => {
     await startCommenting(page, openPopup)
     await addComment(page, '#buy', 'Old tab')
     await expect(page.getByRole('button', pin(1))).toBeVisible()
+  })
+
+  test('an extension reload stops comment mode and keeps the pins, without a page refresh', async ({ page, site, install, openPopup }) => {
+    await page.goto(site)
+    await install()
+    await startCommenting(page, openPopup)
+    await addComment(page, '#buy', 'Keep me')
+    await install()
+    await expect(page.getByText('Click an item or select text to comment.')).toBeHidden()
+    await expect(page.locator('pinpoint-overlay')).toHaveCount(1)
+    await expect(page.getByRole('button', pin(1))).toBeVisible()
+    await page.locator('#buy').click({ position: { x: 5, y: 15 } })
+    expect(await page.title()).toBe('CLICKED')
   })
 })

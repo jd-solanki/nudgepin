@@ -44,6 +44,12 @@ async function ensureOverlay(tabId: number): Promise<boolean> {
   return hasOverlay(tabId)
 }
 
+/** Replaces overlays that a former version left behind: they cannot reach the background, so nothing else can stop them. */
+async function refreshOverlays() {
+  for (const { id } of await browser.tabs.query({ discarded: false }))
+    ensureOverlay(id!)
+}
+
 async function startCommenting(tabId: number) {
   if (!await ensureOverlay(tabId))
     throw new Error('Chrome does not allow comments on this page')
@@ -80,6 +86,7 @@ async function copyAndClear(): Promise<number> {
 
 export default defineBackground(() => {
   browser.runtime.onInstalled.addListener(() => {
+    refreshOverlays()
     browser.contextMenus.removeAll(() => {
       browser.contextMenus.create({ id: 'add', title: 'Add comment', contexts: ['page', 'selection', 'link', 'image', 'video', 'audio', 'editable'] })
       browser.contextMenus.create({ id: 'undo', title: 'Undo last copy or delete', contexts: ['action'] })

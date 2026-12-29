@@ -117,6 +117,13 @@ function bringToFront() {
 
 let stopPicking: (() => void) | undefined
 
+function onHover(element: Element | undefined) {
+  hovered.value = element
+  // Tracking can stop together with comment mode, and then no later frame removes the box.
+  if (!element)
+    hoverBox.value = undefined
+}
+
 function setPicking(on: boolean) {
   if (on === isPicking.value)
     return
@@ -126,7 +133,7 @@ function setPicking(on: boolean) {
     toast.value = undefined
     stopPicking = startPicking({
       host,
-      onHover: element => hovered.value = element,
+      onHover,
       onPick: (element, point, range) => {
         if (draft.value)
           closeUnchangedDraft()
