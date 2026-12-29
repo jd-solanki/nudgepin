@@ -28,7 +28,7 @@ async function currentTabId(): Promise<number> {
 // The list must show all that a copy will take. Not awaited: a page that hangs must not hold back the list.
 currentTabId()
   .then(tabId => askBackground({ type: 'save-draft', tabId }))
-  .catch(error => console.warn('Pinpoint could not save the open comment', error))
+  .catch(error => console.warn('Nudgepin could not save the open comment', error))
 
 async function addComment() {
   error.value = ''

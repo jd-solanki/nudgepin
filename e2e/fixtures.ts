@@ -205,3 +205,17 @@ export async function addComment(page: Page, selector: string, note: string) {
   await page.keyboard.press('Enter')
   await expect(page.getByRole('dialog', { name: 'Add comment' })).toBeHidden()
 }
+
+/** Counts pixels that look different. Chrome redraws text edges with tiny differences that nobody can see. */
+export async function visibleChanges(page: Page, before: Buffer, after: Buffer): Promise<number> {
+  return page.evaluate(async (pictures) => {
+    const [a, b] = await Promise.all(pictures.map(async (base64) => {
+      const image = await createImageBitmap(new Blob([Uint8Array.from(atob(base64), c => c.charCodeAt(0))]))
+      const context = new OffscreenCanvas(image.width, image.height).getContext('2d')!
+      context.drawImage(image, 0, 0)
+      return context.getImageData(0, 0, image.width, image.height).data
+    }))
+    const barelyVisible = 16
+    return a!.filter((value, index) => Math.abs(value - b![index]!) > barelyVisible).length
+  }, [before.toString('base64'), after.toString('base64')])
+}

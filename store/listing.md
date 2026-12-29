@@ -10,7 +10,7 @@ Text to paste into the [Developer Dashboard](https://chrome.google.com/webstore/
 
 > Point at what should change, and give your AI the full picture.
 >
-> Pinpoint lets you leave comments on any web page, like comments in a design tool. When you are done, copy them all with one button and paste them into your AI app.
+> Nudgepin lets you leave comments on any web page, like comments in a design tool. When you are done, copy them all with one button and paste them into your AI app.
 >
 > HOW IT WORKS
 > 1. Press the toolbar icon, then "Add comment".

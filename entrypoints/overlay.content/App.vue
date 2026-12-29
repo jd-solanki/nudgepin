@@ -194,7 +194,7 @@ async function startDraft(element: Element, point: Point, range?: Range) {
     shot = await askBackground<string>({ type: 'capture', box, viewportWidth: window.innerWidth })
   }
   catch (error) {
-    console.warn('Pinpoint could not take a screenshot', error)
+    console.warn('Nudgepin could not take a screenshot', error)
     toast.value = { text: 'Could not take a screenshot. Your comment still works without it.', isError: true }
   }
   finally {
@@ -252,7 +252,7 @@ async function saveDraft() {
   catch (error) {
     saveError.value = ctx.isValid
       ? 'Could not save this comment. Try again.'
-      : 'Pinpoint was updated. Copy your text, then reload this page.'
+      : 'Nudgepin was updated. Copy your text, then reload this page.'
     throw error
   }
   finally {

@@ -24,7 +24,7 @@ export default defineContentScript({
   cssInjectionMode: 'ui',
   async main(ctx) {
     const ui = await createShadowRootUi(ctx, {
-      name: 'pinpoint-overlay',
+      name: 'nudgepin-overlay',
       position: 'inline',
       anchor: 'html',
       isolateEvents: KEPT_FROM_PAGE,

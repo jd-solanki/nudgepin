@@ -11,7 +11,7 @@ export default defineConfig({
   // For older targets the build rewrites `light-dark()` in a way that `!important` on `:host` breaks.
   vite: () => ({ build: { target: `chrome${CHROME}` } }),
   manifest: {
-    name: 'Pinpoint',
+    name: 'Nudgepin',
     minimum_chrome_version: CHROME,
     permissions: ['storage', 'unlimitedStorage', 'clipboardWrite', 'contextMenus', 'scripting'],
     host_permissions: ['<all_urls>'],

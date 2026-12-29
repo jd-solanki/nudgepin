@@ -1,6 +1,6 @@
 {
-  "name": "pinpoint",
-  "version": "0.1.2",
+  "name": "nudgepin",
+  "version": "0.0.0",
   "private": true,
   "description": "Pin comments on any web page, then copy them all with one click for an AI prompt.",
   "type": "module",
@@ -11,7 +11,6 @@
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "wxt build && playwright test",
-    "release": "pnpm typecheck && pnpm test && pnpm test:e2e && bumpp",
     "postinstall": "wxt prepare"
   },
   "dependencies": {
@@ -42,6 +41,6 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/jd-solanki/pinpoint.git"
+    "url": "git+https://github.com/jd-solanki/nudgepin.git"
   }
 }

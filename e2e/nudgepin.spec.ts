@@ -1,6 +1,6 @@
 import { writeFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
-import { addComment, badge, expect, startCommenting, test } from './fixtures'
+import { addComment, badge, expect, startCommenting, test, visibleChanges } from './fixtures'
 
 const pin = (number: number) => ({ name: new RegExp(`^Edit comment ${number}:`) })
 
@@ -149,11 +149,34 @@ test('leaves nothing on the page after a copy', async ({ page, site, openPopup }
   await addComment(page, '#buy', 'Make this green')
   await page.mouse.move(100, 200)
   await expect(page.locator('.highlight')).toBeVisible()
+  expect(await visibleChanges(page, before, await page.screenshot())).toBeGreaterThan(0)
 
   await (await openPopup(page)).copyAndClear('1 comment')
   await expect(page.locator('.highlight')).toHaveCount(0)
   await page.locator('body').evaluate(() => (document.activeElement as HTMLElement).blur())
-  await expect.poll(async () => (await page.screenshot()).equals(before)).toBe(true)
+  await expect.poll(async () => visibleChanges(page, before, await page.screenshot())).toBe(0)
+})
+
+test('keeps a large picture when I press Enter right after the paste', async ({ page, site, openPopup }) => {
+  await page.goto(site)
+  await startCommenting(page, openPopup)
+  const box = (await page.locator('#buy').boundingBox())!
+  await page.mouse.click(box.x + 5, box.y + 5)
+  await page.getByRole('textbox', { name: 'Comment' }).evaluate(async (input) => {
+    const canvas = new OffscreenCanvas(2000, 2000)
+    const context = canvas.getContext('2d')!
+    const noise = context.createImageData(2000, 2000)
+    for (let offset = 0; offset < noise.data.length; offset += 65536)
+      crypto.getRandomValues(noise.data.subarray(offset, offset + 65536))
+    context.putImageData(noise, 0, 0)
+    const data = new DataTransfer()
+    data.items.add(new File([await canvas.convertToBlob()], 'x.png', { type: 'image/png' }))
+    input.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
+  })
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await page.getByRole('button', pin(1)).click()
+  await expect(page.getByRole('button', { name: 'Remove picture 1' })).toBeVisible()
 })
 
 test('gives every tab back to the user after a copy', async ({ page, context, site, openPopup }) => {
@@ -224,7 +247,7 @@ test('Escape closes the comment first, then comment mode', async ({ page, site, 
 test('works when I press the icon while the page still loads', async ({ page, site, openPopup }) => {
   await page.goto(site, { waitUntil: 'commit' })
   await startCommenting(page, openPopup)
-  await expect(page.locator('pinpoint-overlay')).toHaveCount(1)
+  await expect(page.locator('nudgepin-overlay')).toHaveCount(1)
   await addComment(page, '#buy', 'Early')
   await expect(page.getByRole('button', pin(1))).toHaveCount(1)
 })
@@ -254,7 +277,7 @@ test.describe('installed later', () => {
     await addComment(page, '#buy', 'Keep me')
     await install()
     await expect(page.getByText('Click an item or select text to comment.')).toBeHidden()
-    await expect(page.locator('pinpoint-overlay')).toHaveCount(1)
+    await expect(page.locator('nudgepin-overlay')).toHaveCount(1)
     await expect(page.getByRole('button', pin(1))).toBeVisible()
     await page.locator('#buy').click({ position: { x: 5, y: 15 } })
     expect(await page.title()).toBe('CLICKED')

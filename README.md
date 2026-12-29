@@ -1,4 +1,4 @@
-# Pinpoint
+# Nudgepin
 
 A Chrome extension to pin comments on any web page, then copy them all with one click for an AI prompt.
 
@@ -18,9 +18,9 @@ It needs the Chrome version in `minimum_chrome_version` in `wxt.config.ts`, or n
 1. Run `pnpm install && pnpm build`.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and select `dist/chrome-mv3`.
-4. Pin Pinpoint to the toolbar.
+4. Pin Nudgepin to the toolbar.
 
-After a new build, click the reload button on the Pinpoint card in `chrome://extensions`.
+After a new build, click the reload button on the Nudgepin card in `chrome://extensions`.
 
 ## Use
 
@@ -32,7 +32,7 @@ After a new build, click the reload button on the Pinpoint card in `chrome://ext
 
 The copy holds text and one picture. Some apps keep only one of them, so the picture also shows your comments.
 
-Comments stay in your browser. Pinpoint sends nothing to a server.
+Comments stay in your browser. Nudgepin sends nothing to a server.
 
 ## Limits
 
@@ -46,17 +46,21 @@ Comments stay in your browser. Pinpoint sends nothing to a server.
 
 ## Release
 
-`pnpm release` runs all checks, asks for the new version, then commits, tags and pushes it. The tag starts `.github/workflows/release.yml`:
+Every push to `main` publishes a new version, through `.github/workflows/release.yml`:
 
 ```mermaid
 flowchart LR
-  A[pnpm release] --> B[Tag v*]
-  B --> C[Check and zip]
+  A[Push to main] --> B[Pick the version]
+  B --> C[Run all tests and zip]
   C --> D[Submit to the Chrome Web Store]
   D --> E[GitHub release with changelog and zip]
 ```
 
-The changelog comes from the commit messages: `feat:` and `fix:` commits show up in it.
+- The commits since the last release pick the version: `feat:` raises the middle number, `feat!:` the first one, and all others the last one.
+- The changelog lists the `feat:` and `fix:` commits.
+- Git tags hold the version, so `package.json` stays at `0.0.0` and a local build shows that number.
+- A push that changes only documents, tests or `store/` publishes nothing.
+- A new push replaces a version that still waits for review, so its review starts again.
 
 The store step is skipped until these exist in the GitHub repository settings, under **Secrets and variables > Actions**:
 

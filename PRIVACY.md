@@ -1,10 +1,10 @@
 # Privacy policy
 
-Pinpoint lets you pin comments on web pages and copy them for an AI prompt.
+Nudgepin lets you pin comments on web pages and copy them for an AI prompt.
 
 ## What it stores
 
-When you add a comment, Pinpoint stores these on your computer, in your browser:
+When you add a comment, Nudgepin stores these on your computer, in your browser:
 
 - the text of your comment, and any picture you paste into it;
 - a screenshot of the part of the page you commented on;
@@ -19,17 +19,17 @@ Only to show your comments to you, and to put them on your clipboard when you pr
 
 ## Who gets this data
 
-Nobody. Pinpoint has no server, no account, no analytics and no ads. It sends nothing over the network. After a copy, you choose where to paste it.
+Nobody. Nudgepin has no server, no account, no analytics and no ads. It sends nothing over the network. After a copy, you choose where to paste it.
 
 ## How to delete it
 
 - Delete one comment: click its pin on the page, then **Delete**.
-- Clear all comments: press **Copy and clear**. Pinpoint keeps the last copied or deleted comments, so that Undo works, until the next copy or delete replaces them.
+- Clear all comments: press **Copy and clear**. Nudgepin keeps the last copied or deleted comments, so that Undo works, until the next copy or delete replaces them.
 - Delete everything: remove the extension from your browser.
 
 ## Limited use
 
-The use of information that Pinpoint gets from your browser complies with the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the Limited Use requirements.
+The use of information that Nudgepin gets from your browser complies with the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the Limited Use requirements.
 
 ## Questions
 
