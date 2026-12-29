@@ -1,0 +1,54 @@
+import type { Box, CommentEdit, NewComment } from './types'
+
+export type BackgroundRequest =
+  | { type: 'capture', box: Box, viewportWidth: number }
+  | { type: 'add', comment: NewComment }
+  | { type: 'edit', edit: CommentEdit }
+  | { type: 'delete', id: string }
+  | { type: 'undo' }
+
+export type OverlayRequest =
+  | { type: 'ping' }
+  | { type: 'toggle-comment-mode' }
+  | { type: 'comment-at-context-menu' }
+  | { type: 'save-draft' }
+  | { type: 'toast', toast: Toast }
+
+export interface Toast {
+  text: string
+  canUndo?: boolean
+  isError?: boolean
+}
+
+type Reply<T> = { ok: true, value: T } | { ok: false, error: string }
+
+export async function askBackground<T = void>(request: BackgroundRequest): Promise<T> {
+  const reply: Reply<T> = await browser.runtime.sendMessage(request)
+  if (!reply.ok)
+    throw new Error(reply.error)
+  return reply.value
+}
+
+export async function askOverlay<T = void>(tabId: number, request: OverlayRequest): Promise<T> {
+  const reply: Reply<T> = await browser.tabs.sendMessage(tabId, request, { frameId: 0 })
+  if (!reply.ok)
+    throw new Error(reply.error)
+  return reply.value
+}
+
+type Sender = Parameters<Parameters<typeof browser.runtime.onMessage.addListener>[0]>[1]
+
+/** Answers every request of one direction; returns a function that stops answering. */
+export function answer<R>(handle: (request: R, sender: Sender) => unknown): () => void {
+  const listener = (request: R, sender: Sender, sendResponse: (reply: Reply<unknown>) => void) => {
+    Promise.resolve()
+      .then(() => handle(request, sender))
+      .then(
+        value => sendResponse({ ok: true, value }),
+        error => sendResponse({ ok: false, error: String(error) }),
+      )
+    return true
+  }
+  browser.runtime.onMessage.addListener(listener)
+  return () => browser.runtime.onMessage.removeListener(listener)
+}

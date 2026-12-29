@@ -1,0 +1,45 @@
+# Pinpoint
+
+A Chrome extension to pin comments on any web page, then copy them all with one click for an AI prompt.
+
+```mermaid
+flowchart LR
+  A[Press the toolbar icon] --> B[Click an item or select text]
+  B --> C[Write a comment]
+  C --> B
+  C --> D[Press the icon again]
+  D --> E[Paste into your AI app]
+```
+
+## Install
+
+It needs the Chrome version in `minimum_chrome_version` in `wxt.config.ts`, or newer.
+
+1. Run `pnpm install && pnpm build`.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and select `dist/chrome-mv3`.
+4. Pin Pinpoint to the toolbar.
+
+After a new build, click the reload button on the Pinpoint card in `chrome://extensions`.
+
+## Use
+
+- **Icon:** starts comment mode when you have no comments. When you have comments, it copies them all and starts a fresh list.
+- **`Alt+Shift+C`**, or right-click and **Add comment**: adds more comments. Change the shortcut in `chrome://extensions/shortcuts`.
+- **Enter** saves a comment. **Shift+Enter** adds a line. **Esc** closes.
+- **Paste a picture** into a comment to attach it.
+- **Undo:** use the message after a copy, or right-click the icon and choose **Undo last copy or delete**.
+
+The copy holds text and one picture. Some apps keep only one of them, so the picture also shows your comments.
+
+Comments stay in your browser. Pinpoint sends nothing to a server.
+
+## Limits
+
+- Chrome does not let extensions run on its own pages, such as `chrome://settings` and the Chrome Web Store.
+- An embedded page (an iframe) gets a comment as one item, not on the items inside it.
+
+## Develop
+
+- `pnpm dev`: build on each change, in a separate Chrome.
+- `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`: checks. Run `pnpm exec playwright install chromium` once before the last one.

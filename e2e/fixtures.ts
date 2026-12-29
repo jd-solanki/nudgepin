@@ -1,0 +1,145 @@
+import http from 'node:http'
+import type { AddressInfo } from 'node:net'
+import path from 'node:path'
+import { test as base, chromium } from '@playwright/test'
+import type { BrowserContext, Page, Worker } from '@playwright/test'
+
+const PAGES: Record<string, { html: string, headers?: Record<string, string> }> = {
+  '/': {
+    html: `<title>Home</title><body style="font:16px sans-serif;margin:40px;height:3000px">
+      <h1 id="heading">Welcome to our stor</h1>
+      <p>Buy <a id="link" href="/about">good things</a> here.</p>
+      <button id="buy" onclick="document.title='CLICKED'">Buy now</button>
+      <button id="disabled" disabled>Sold out</button>
+      <button id="icon" aria-label="Open cart"><svg width="24" height="24"><path d="M2 2h20v20H2z"/></svg></button>
+      <input id="field" placeholder="Email">
+      <script>addEventListener('keydown', e => { document.body.dataset.keys = (document.body.dataset.keys ?? '') + e.key })</script>`,
+  },
+  '/about': { html: '<title>About</title><h1 id="about">About us</h1><textarea id="prompt"></textarea>' },
+  '/strict': {
+    headers: { 'content-security-policy': 'default-src \'none\'; require-trusted-types-for \'script\'' },
+    html: '<title>Strict</title><h1 id="strict">Strict page</h1>',
+  },
+  '/dialog': {
+    html: `<title>Dialog</title><dialog id="dialog"><button id="confirm">Confirm</button></dialog>
+      <div id="widget"></div>
+      <script>
+        document.querySelector('#widget').attachShadow({ mode: 'open' }).innerHTML = '<p>One</p><p id="inner">Inside</p>'
+        if (location.search) dialog.showModal()
+      </script>`,
+  },
+}
+
+const EXTENSION = path.resolve('dist/chrome-mv3')
+
+interface Fixtures {
+  /** Off: the test installs the extension itself, with `install`. */
+  isInstalled: boolean
+  install: () => Promise<void>
+  context: BrowserContext
+  worker: Worker
+  /** An http:// address that is not localhost, where the page itself has no clipboard access. */
+  site: string
+  pressIcon: (page: Page) => Promise<void>
+  /** Pastes into a plain text box and returns what an app would receive. */
+  paste: () => Promise<{ text: string, files: { type: string, dataUrl: string }[] }>
+}
+
+/** Playwright's protocol types do not list the Extensions commands. */
+interface RawSession {
+  send: (method: string, params: object) => Promise<void>
+}
+
+/** Right after an install, the worker exists before its script has run. */
+async function readyWorker(context: BrowserContext): Promise<Worker> {
+  const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker')
+  await expect.poll(() => worker.evaluate(() => (globalThis as any).chrome.action.onClicked.hasListeners())).toBe(true)
+  return worker
+}
+
+export const test = base.extend<Fixtures>({
+  isInstalled: [true, { option: true }],
+  context: async ({ isInstalled }, use) => {
+    const context = await chromium.launchPersistentContext('', {
+      channel: 'chromium',
+      viewport: { width: 1280, height: 720 },
+      ignoreDefaultArgs: ['--disable-extensions'],
+      args: [
+        ...(isInstalled ? [`--disable-extensions-except=${EXTENSION}`, `--load-extension=${EXTENSION}`] : []),
+        '--enable-unsafe-extension-debugging',
+        '--host-resolver-rules=MAP app.test 127.0.0.1',
+      ],
+    })
+    await use(context)
+    await context.close()
+  },
+  worker: async ({ context }, use) => {
+    await use(await readyWorker(context))
+  },
+  install: async ({ context }, use) => {
+    await use(async () => {
+      const session = await context.browser()!.newBrowserCDPSession()
+      await (session as unknown as RawSession).send('Extensions.loadUnpacked', { path: EXTENSION })
+    })
+  },
+  // eslint-disable-next-line no-empty-pattern
+  site: async ({}, use) => {
+    const server = http.createServer((request, response) => {
+      const page = PAGES[new URL(request.url!, 'http://x').pathname]
+      response.writeHead(page ? 200 : 404, { 'content-type': 'text/html', ...page?.headers })
+      response.end(page?.html)
+    })
+    await new Promise<void>(resolve => server.listen(0, resolve))
+    await use(`http://app.test:${(server.address() as AddressInfo).port}`)
+    server.close()
+  },
+  pressIcon: async ({ context }, use) => {
+    await use(async (page) => {
+      const worker = await readyWorker(context)
+      const session = await context.browser()!.newBrowserCDPSession()
+      const { targetInfos } = await session.send('Target.getTargets', { filter: [{ type: 'tab' }] })
+      const tab = targetInfos.find(target => target.url === page.url())!
+      await (session as unknown as RawSession).send('Extensions.triggerAction', { id: new URL(worker.url()).host, targetId: tab.targetId })
+    })
+  },
+  paste: async ({ context, site }, use) => {
+    await use(async () => {
+      const page = await context.newPage()
+      await page.goto(`${site}/about`)
+      await page.evaluate(() => {
+        document.addEventListener('paste', async (event) => {
+          const text = event.clipboardData!.getData('text/plain')
+          const files = await Promise.all([...event.clipboardData!.files].map(file => new Promise((resolve) => {
+            const reader = new FileReader()
+            reader.onload = () => resolve({ type: file.type, dataUrl: reader.result })
+            reader.readAsDataURL(file)
+          })))
+          Object.assign(window, { pasted: { text, files } })
+        })
+      })
+      await page.locator('#prompt').focus()
+      await page.keyboard.press('ControlOrMeta+V')
+      const pasted = await page.waitForFunction(() => (window as any).pasted, undefined, { timeout: 5000 })
+      const value = await pasted.jsonValue()
+      await page.close()
+      return value
+    })
+  },
+})
+
+export const expect = test.expect
+
+export async function startCommenting(page: Page, pressIcon: Fixtures['pressIcon']) {
+  await pressIcon(page)
+  await expect(page.getByText('Click an item or select text to comment.')).toBeVisible()
+}
+
+export const badge = (worker: Worker) => worker.evaluate(() => (globalThis as any).chrome.action.getBadgeText({}))
+
+export async function addComment(page: Page, selector: string, note: string) {
+  const box = (await page.locator(selector).boundingBox())!
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await page.getByRole('textbox', { name: 'Comment' }).fill(note)
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog', { name: 'Add comment' })).toBeHidden()
+}
