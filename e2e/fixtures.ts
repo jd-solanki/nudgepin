@@ -128,7 +128,10 @@ export const test = base.extend<Fixtures>({
         '--host-resolver-rules=MAP app.test 127.0.0.1',
       ],
     })
+    const errors: string[] = []
+    context.on('weberror', error => errors.push(error.error().stack ?? String(error.error())))
     await use(context)
+    expect(errors, 'errors that Chrome lists on the extension card').toEqual([])
     await context.close()
   },
   worker: async ({ context }, use) => {

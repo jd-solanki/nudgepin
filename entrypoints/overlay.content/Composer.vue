@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, useTemplateRef } from 'vue'
+import { onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import type { Attachment, Point } from '@/utils/types'
 import { readAsDataUrl, toBlob } from './pictures'
 import Thumbnail from './Thumbnail.vue'
@@ -28,9 +28,13 @@ function keepInView() {
   }
 }
 
+const sizeWatcher = new ResizeObserver(keepInView)
+// Leaving the page also counts as a size change.
+onBeforeUnmount(() => sizeWatcher.disconnect())
+
 onMounted(() => {
   keepInView()
-  new ResizeObserver(keepInView).observe(form.value!)
+  sizeWatcher.observe(form.value!)
   input.value!.focus({ preventScroll: true })
 })
 

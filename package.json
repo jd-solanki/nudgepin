@@ -1,6 +1,6 @@
 {
   "name": "pinpoint",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Pin comments on any web page, then copy them all with one click for an AI prompt.",
   "type": "module",
