@@ -176,7 +176,7 @@ describe.runIf(process.env.NUDGEPIN_TEST_REAL_JOB)('with the real background job
     windows: {
       setVariable: ['setx', 'NUDGEPIN_RELEASES_URL'],
       start: ['powershell.exe', '-NoProfile', '-Command', 'Start-ScheduledTask -TaskName "Nudgepin update"'],
-      show: ['powershell.exe', '-NoProfile', '-Command', 'Get-ScheduledTask "Nudgepin update" -ErrorAction SilentlyContinue | Get-ScheduledTaskInfo | Out-String'],
+      show: ['powershell.exe', '-NoProfile', '-Command', 'Get-ScheduledTask "Nudgepin update" -ErrorAction SilentlyContinue | Get-ScheduledTaskInfo | Out-String; exit 0'],
     },
   }
   // Not the blocking variant: the job asks the server in this very process.
