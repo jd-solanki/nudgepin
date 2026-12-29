@@ -12,6 +12,8 @@ After a new build, click the reload button on the Nudgepin card in `chrome://ext
 
 Run `pnpm typecheck`, `pnpm test` and `pnpm test:e2e`. The last one drives the real extension in a hidden Chrome, and needs `pnpm exec playwright install chromium` once.
 
+GitHub runs these on Linux and Windows for every branch, and before each release. There it also installs the helper for real, with its background job. To do that on your Mac after a change to the helper, uninstall Nudgepin first, then run `NUDGEPIN_TEST_REAL_JOB=1 pnpm test`.
+
 ## Release
 
 Every push to `main` publishes a new version, through `.github/workflows/release.yml`:
@@ -21,7 +23,7 @@ flowchart LR
   A[Push to main] --> B[Pick the version]
   B --> C[Run all tests and zip]
   C --> D[GitHub release with changelog and zip]
-  D --> E[Helper replaces the files on each Mac]
+  D --> E[Helper replaces the files on each computer]
   E --> F[Extension restarts into them]
 ```
 
@@ -30,6 +32,6 @@ flowchart LR
 - Git tags hold the version, so `package.json` stays at `0.0.0` and a local build shows that number.
 - A push that changes only documents or tests publishes nothing.
 
-A release reaches every Mac without a review, so protect `main` and your GitHub account.
+A release reaches every computer without a review, so protect `main` and your GitHub account.
 
-`public/helper.sh` installs and updates the files, and ships inside the extension. `entrypoints/background/update.ts` sees that the files changed and restarts the extension. Chrome reloads an unpacked extension only while Developer mode is on.
+`public/helper.sh` (Mac and Linux) and `public/helper.ps1` (Windows) install and update the files, and ship inside the extension. `entrypoints/background/update.ts` sees that the files changed and restarts the extension. Chrome reloads an unpacked extension only while Developer mode is on.

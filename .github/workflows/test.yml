@@ -43,3 +43,16 @@ jobs:
 
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
+
+      # As in the README, against the script of this commit and the latest release.
+      - name: Install and uninstall as a Windows user does
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $before = $ErrorActionPreference
+          Get-Content -Raw public/helper.ps1 | iex
+          if ($ErrorActionPreference -ne $before) { throw 'the script changed the settings of the session' }
+          if (-not (Test-Path "$env:LOCALAPPDATA\Nudgepin\extension\manifest.json")) { throw 'not installed' }
+          if ((Get-Clipboard) -ne "$env:LOCALAPPDATA\Nudgepin\extension") { throw 'the folder is not on the clipboard' }
+          & ([scriptblock]::Create((Get-Content -Raw public/helper.ps1))) uninstall
+          if (Test-Path "$env:LOCALAPPDATA\Nudgepin") { throw 'not uninstalled' }

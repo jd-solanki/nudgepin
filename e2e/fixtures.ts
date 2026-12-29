@@ -175,7 +175,8 @@ export const test = base.extend<Fixtures>({
       await page.goto(`${site}/about`)
       await page.evaluate(() => {
         document.addEventListener('paste', async (event) => {
-          const text = event.clipboardData!.getData('text/plain')
+          // The Windows clipboard ends each line with \r\n.
+          const text = event.clipboardData!.getData('text/plain').replaceAll('\r\n', '\n')
           const files = await Promise.all([...event.clipboardData!.files].map(file => new Promise((resolve) => {
             const reader = new FileReader()
             reader.onload = () => resolve({ type: file.type, dataUrl: reader.result })

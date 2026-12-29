@@ -8,51 +8,64 @@ Explaining a UI change in words is slow: "the grey button under the title, no, t
 
 ## Install
 
-You need Chrome 157 or newer.
+You need Chrome 157 or newer. First, run one command. It downloads Nudgepin and copies its folder path for you.
 
-### On a Mac
-
-Run this in Terminal:
+On a Mac or on Linux, in a terminal:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/jd-solanki/nudgepin/main/public/helper.sh | sh
+```
+
+On Windows, in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/jd-solanki/nudgepin/main/public/helper.ps1 | iex
 ```
 
 Then add Nudgepin to Chrome. You do this only once:
 
 1. Open `chrome://extensions` and turn on **Developer mode**. Leave it on: Chrome turns Nudgepin off without it.
 2. Click **Load unpacked**.
-3. Press `Cmd+Shift+G`, then `Cmd+V`, then `Enter`. The command has put the folder on your clipboard.
-4. Click **Select**.
+3. Go to the folder that the command shows. The command also tells you which keys to press.
+4. Select the folder.
 5. Click the puzzle icon in the toolbar and pin Nudgepin.
 
-From then on, Nudgepin updates itself. A small background job looks for a new release every six hours and replaces the files. Nudgepin then restarts by itself, but never while you are adding comments. Your comments stay.
+### Updates
+
+Nudgepin updates itself. A small background job looks for a new release every six hours and replaces the files. Nudgepin then restarts by itself, but never while you are adding comments. Your comments stay.
 
 <details>
-<summary>What the command changes on your Mac</summary>
+<summary>What the command changes on your computer</summary>
 
-- It puts the extension in `~/Library/Application Support/Nudgepin`.
-- It adds the background job `~/Library/LaunchAgents/io.github.jd-solanki.nudgepin.plist`. Your Mac may show a message about it.
+| | Folder of the extension | Background job |
+| --- | --- | --- |
+| Mac | `~/Library/Application Support/Nudgepin` | `io.github.jd-solanki.nudgepin` in `~/Library/LaunchAgents` |
+| Linux | `~/.local/share/nudgepin` | `nudgepin.timer` in `~/.config/systemd/user` |
+| Windows | `%LOCALAPPDATA%\Nudgepin` | `Nudgepin update` in Task Scheduler |
 
-You can read [the script](public/helper.sh) first. New versions come straight from this repository, and Google does not review them.
+Your Mac may show a message about the background job. On Windows, a small window may flash when it runs.
+
+You can read the scripts first: [helper.sh](public/helper.sh) and [helper.ps1](public/helper.ps1). New versions come straight from this repository, and Google does not review them.
 
 </details>
 
-To remove Nudgepin, run this, then remove its card in `chrome://extensions`:
+On Linux, the updates need systemd, which most distributions have. A browser from Snap or Flatpak may not be able to open the folder.
+
+### Uninstall
+
+Run this on a Mac or on Linux:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/jd-solanki/nudgepin/main/public/helper.sh | sh -s uninstall
 ```
 
-### On Windows or Linux
+Or this on Windows:
 
-There are no automatic updates here yet.
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/jd-solanki/nudgepin/main/public/helper.ps1))) uninstall
+```
 
-1. Download the zip from the [latest release](https://github.com/jd-solanki/nudgepin/releases/latest) and unzip it into a folder you will keep.
-2. Open `chrome://extensions`, turn on **Developer mode** and leave it on.
-3. Click **Load unpacked** and select the folder.
-
-To update, replace the files in the same folder with those of the new zip. Nudgepin restarts by itself.
+Then remove the Nudgepin card in `chrome://extensions`.
 
 ## Use
 
@@ -101,7 +114,7 @@ Some apps keep only the text or only the picture when you paste. That is why the
 
 ## Privacy
 
-Your comments and screenshots stay in your browser. Nudgepin has no account or server, and the extension sends nothing over the network. On a Mac, the background job asks GitHub for the latest release. It asks for access to all sites because you can comment on any of them. The [privacy policy](PRIVACY.md) lists what it stores.
+Your comments and screenshots stay in your browser. Nudgepin has no account or server, and the extension sends nothing over the network. The background job asks GitHub for the latest release. It asks for access to all sites because you can comment on any of them. The [privacy policy](PRIVACY.md) lists what it stores.
 
 ## Limits
 
