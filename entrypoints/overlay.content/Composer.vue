@@ -43,15 +43,27 @@ function onEnter(event: KeyboardEvent) {
   if (event.shiftKey || event.isComposing)
     return
   event.preventDefault()
+  save()
+}
+
+let picturesRead = Promise.resolve()
+
+/** Waits for pasted pictures, because Enter can come before Chrome has read them. */
+async function save() {
+  await picturesRead
   emit('save')
 }
 
-async function onPaste(event: ClipboardEvent) {
+function onPaste(event: ClipboardEvent) {
   const files = [...event.clipboardData?.files ?? []].filter(file => file.type.startsWith('image/'))
   if (!files.length)
     return
   event.preventDefault()
   pictureError.value = ''
+  picturesRead = picturesRead.then(() => attach(files))
+}
+
+async function attach(files: File[]) {
   for (const file of files) {
     try {
       const dataUrl = await readAsDataUrl(file)
@@ -72,7 +84,7 @@ async function onPaste(event: ClipboardEvent) {
     role="dialog"
     :aria-label="isNew ? 'Add comment' : 'Edit comment'"
     :style="{ left: `${position.x}px`, top: `${position.y}px` }"
-    @submit.prevent="emit('save')"
+    @submit.prevent="save"
   >
     <textarea
       ref="input"
