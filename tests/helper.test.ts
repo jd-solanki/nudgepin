@@ -4,6 +4,7 @@ import http from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { homedir, tmpdir } from 'node:os'
 import path from 'node:path'
+import { promisify } from 'node:util'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 type Platform = 'mac' | 'linux' | 'windows'
@@ -178,26 +179,31 @@ describe.runIf(process.env.NUDGEPIN_TEST_REAL_JOB)('with the real background job
       show: ['powershell.exe', '-NoProfile', '-Command', 'Get-ScheduledTask "Nudgepin update" -ErrorAction SilentlyContinue | Get-ScheduledTaskInfo | Out-String'],
     },
   }
-  const call = ([tool, ...args]: string[], ...more: string[]) => execFileSync(tool!, [...args, ...more], { encoding: 'utf8' })
+  // Not the blocking variant: the job asks the server in this very process.
+  const call = async ([tool, ...args]: string[], ...more: string[]) =>
+    (await promisify(execFile)(tool!, [...args, ...more])).stdout
 
   it('installs, updates in the background, and uninstalls', async () => {
     expect(existsSync(folder), 'Nudgepin must not be installed yet').toBe(false)
     const job = JOB[THIS_PLATFORM]
-    call(job.setVariable, releases)
+    await call(job.setVariable, releases)
     try {
       const installed = await run('install')
       expect(installed.code, installed.output).toBe(0)
       expect(versionIn(folder)).toBe('0.1.0')
 
       latest = '0.2.0'
-      call(job.start)
-      await expect.poll(() => existsSync(path.join(folder, 'extension/manifest.json')) && versionIn(folder), { timeout: 60_000, interval: 500, message: call(job.show) }).toBe('0.2.0')
+      await call(job.start)
+      const updated = () => existsSync(path.join(folder, 'extension/manifest.json')) && versionIn(folder) === '0.2.0'
+      for (let second = 0; second < 60 && !updated(); second++)
+        await new Promise(resolve => setTimeout(resolve, 1000))
+      expect(updated(), await call(job.show)).toBe(true)
     }
     finally {
       const { code, output } = await run('uninstall')
       expect(code, output).toBe(0)
     }
     expect(existsSync(folder)).toBe(false)
-    expect(call(job.show)).not.toMatch(/nudgepin\.timer|state = |LastTaskResult/)
+    expect(await call(job.show)).not.toMatch(/nudgepin\.timer|state = |LastTaskResult/)
   }, 180_000)
 })

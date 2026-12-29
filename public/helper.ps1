@@ -7,13 +7,16 @@
 & {
   param([string]$Command = 'install')
   $ErrorActionPreference = 'Stop'
-  # Drawing the progress bar makes Windows PowerShell unzip many times slower.
-  $ProgressPreference = 'SilentlyContinue'
 
   $Releases = if ($env:NUDGEPIN_RELEASES_URL) { $env:NUDGEPIN_RELEASES_URL } else { 'https://github.com/jd-solanki/nudgepin/releases' }
   $Dir = Join-Path $env:LOCALAPPDATA 'Nudgepin'
   $Extension = Join-Path $Dir 'extension'
   $TaskName = 'Nudgepin update'
+  # Full paths, because other tools with these names, such as those of Git, can come first.
+  $Curl = Join-Path $env:SystemRoot 'System32\curl.exe'
+  $Tar = Join-Path $env:SystemRoot 'System32\tar.exe'
+  # With time limits, because a check that hangs would keep every later one from starting.
+  $CurlOptions = '-fsSL', '--retry', '2', '--connect-timeout', '20', '--max-time', '300'
 
   function Get-VersionIn([string]$Folder) {
     $manifest = Join-Path $Folder 'manifest.json'
@@ -21,7 +24,7 @@
   }
 
   function Update-Nudgepin {
-    $latestUrl = & curl.exe -fsSL --retry 2 -o NUL -w '%{url_effective}' "$Releases/latest"
+    $latestUrl = & $Curl @CurlOptions -o NUL -w '%{url_effective}' "$Releases/latest"
     if ($LASTEXITCODE) { throw 'Nudgepin: could not reach GitHub.' }
     if ($latestUrl -notmatch '/v([0-9.]+)$') { throw "Nudgepin: found no release at $latestUrl." }
     $version = $Matches[1]
@@ -31,9 +34,11 @@
     $work = Join-Path $Dir "update.$PID"
     New-Item -ItemType Directory -Force $work | Out-Null
     try {
-      & curl.exe -fsSL --retry 2 -o "$work\nudgepin.zip" "$Releases/download/v$version/nudgepin-$version-chrome.zip"
+      & $Curl @CurlOptions -o "$work\nudgepin.zip" "$Releases/download/v$version/nudgepin-$version-chrome.zip"
       if ($LASTEXITCODE) { throw "Nudgepin: could not download version $version." }
-      try { Expand-Archive "$work\nudgepin.zip" "$work\extension" } catch { throw "Nudgepin: could not unzip version $version." }
+      New-Item -ItemType Directory "$work\extension" | Out-Null
+      & $Tar -xf "$work\nudgepin.zip" -C "$work\extension"
+      if ($LASTEXITCODE) { throw "Nudgepin: could not unzip version $version." }
       if ((Get-VersionIn "$work\extension") -ne $version) { throw "Nudgepin: the download is not version $version." }
 
       # Not Move-Item: when a file is in use, it can move only a part of the folder.

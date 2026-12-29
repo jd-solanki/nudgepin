@@ -16,8 +16,13 @@ version_in() {
   sed -n 's/.*"version":"\([^"]*\)".*/\1/p' "$1/manifest.json" 2>/dev/null || true
 }
 
+# With time limits, because a check that hangs would keep every later one from starting.
+get() {
+  curl -fsSL --retry 2 --connect-timeout 20 --max-time 300 "$@"
+}
+
 update() {
-  latest_url=$(curl -fsSL --retry 2 -o /dev/null -w '%{url_effective}' "$RELEASES/latest") || fail 'could not reach GitHub.'
+  latest_url=$(get -o /dev/null -w '%{url_effective}' "$RELEASES/latest") || fail 'could not reach GitHub.'
   version=${latest_url##*/v}
   case $version in
     '' | *[!0-9.]*) fail "found no release at $latest_url." ;;
@@ -28,7 +33,7 @@ update() {
   # Next to the extension, so that the swap below is a rename and Chrome never sees half a version.
   work=$(mktemp -d "$DIR/update.XXXXXX")
   trap 'rm -rf "$work"' EXIT
-  curl -fsSL --retry 2 -o "$work/nudgepin.zip" "$RELEASES/download/v$version/nudgepin-$version-chrome.zip" || fail "could not download version $version."
+  get -o "$work/nudgepin.zip" "$RELEASES/download/v$version/nudgepin-$version-chrome.zip" || fail "could not download version $version."
   unzip -q "$work/nudgepin.zip" -d "$work/extension" || fail "could not unzip version $version."
   [ "$(version_in "$work/extension")" = "$version" ] || fail "the download is not version $version."
 
