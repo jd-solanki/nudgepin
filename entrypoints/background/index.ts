@@ -62,11 +62,18 @@ async function saveDraft(tabId: number) {
     await askOverlay(tabId, { type: 'save-draft' })
 }
 
+/** Not awaited, because a tab that hangs must not hold back the copy. Tabs without an overlay refuse the message. */
+async function stopCommentingInAllTabs() {
+  for (const { id } of await browser.tabs.query({}))
+    askOverlay(id!, { type: 'stop-commenting' }).catch(() => {})
+}
+
 async function copyAndClear(): Promise<number> {
   const comments = await readComments()
   if (comments.length) {
     await copyComments(comments)
     await removeComments(comments.map(comment => comment.id))
+    await stopCommentingInAllTabs()
   }
   return comments.length
 }

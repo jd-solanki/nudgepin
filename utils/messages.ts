@@ -15,6 +15,7 @@ export type BackgroundRequest =
 export type OverlayRequest =
   | { type: 'ping' }
   | { type: 'start-commenting' }
+  | { type: 'stop-commenting' }
   | { type: 'toggle-comment-mode' }
   | { type: 'comment-at-context-menu' }
   | { type: 'save-draft' }

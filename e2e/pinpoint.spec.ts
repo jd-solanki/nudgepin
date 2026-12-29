@@ -141,6 +141,23 @@ test('follows dark mode', async ({ page, site, openPopup }) => {
   await expect(page.getByRole('dialog')).toHaveCSS('background-color', 'rgb(37, 38, 43)')
 })
 
+test('gives every tab back to the user after a copy', async ({ page, context, site, openPopup }) => {
+  await page.goto(site)
+  await startCommenting(page, openPopup)
+  await addComment(page, '#buy', 'Make this green')
+  const otherTab = await context.newPage()
+  await otherTab.goto(`${site}/?other`)
+  await startCommenting(otherTab, openPopup)
+
+  await (await openPopup(otherTab)).copyAndClear('1 comment')
+  for (const tab of [otherTab, page]) {
+    await tab.bringToFront()
+    await expect(tab.getByText('Click an item or select text to comment.')).toBeHidden()
+    await tab.locator('#buy').click()
+    expect(await tab.title(), 'the page reacts to clicks again').toBe('CLICKED')
+  }
+})
+
 test('lists attached pictures, and Undo in the popup brings the list back', async ({ page, site, openPopup }) => {
   await page.goto(site)
   await startCommenting(page, openPopup)

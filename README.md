@@ -24,7 +24,7 @@ After a new build, click the reload button on the Pinpoint card in `chrome://ext
 
 ## Use
 
-- **Icon:** opens the list of your comments and their pictures. **Copy and clear** copies them all and starts a fresh list.
+- **Icon:** opens the list of your comments and their pictures. **Copy and clear** copies them all, empties the list and stops comment mode.
 - **Add comment** in the list, **`Alt+Shift+C`**, or the right-click menu: starts comment mode. Change the shortcut in `chrome://extensions/shortcuts`.
 - **Enter** saves a comment. **Shift+Enter** adds a line. **Esc** closes.
 - **Paste a picture** into a comment to attach it.

@@ -301,6 +301,7 @@ onScopeDispose(answer<OverlayRequest>((request) => {
   switch (request.type) {
     case 'ping': return
     case 'start-commenting': return setPicking(true)
+    case 'stop-commenting': return setPicking(false)
     case 'toggle-comment-mode': return setPicking(!isPicking.value)
     case 'comment-at-context-menu': {
       if (!contextMenu?.element.isConnected || draft.value)
