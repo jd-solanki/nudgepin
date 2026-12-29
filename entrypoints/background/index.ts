@@ -8,7 +8,7 @@ import { takeShot } from './screenshot'
 const OVERLAY_SCRIPT = '/content-scripts/overlay.js'
 const FLASH_MS = 2000
 
-type Tab = Parameters<Parameters<typeof browser.action.onClicked.addListener>[0]>[0]
+type Tab = Parameters<Parameters<typeof browser.commands.onCommand.addListener>[0]>[1]
 
 let isFlashing = false
 
@@ -27,58 +27,49 @@ async function flashBadge(text: string) {
   }, FLASH_MS)
 }
 
+async function hasOverlay(tabId: number): Promise<boolean> {
+  return askOverlay(tabId, { type: 'ping' }).then(() => true, () => false)
+}
+
 /** Tabs that were open before the install have no overlay yet. False when Chrome forbids it on this page. */
 async function ensureOverlay(tabId: number): Promise<boolean> {
-  try {
-    await askOverlay(tabId, { type: 'ping' })
+  if (await hasOverlay(tabId))
     return true
-  }
-  catch {}
   try {
     await browser.scripting.executeScript({ target: { tabId }, files: [OVERLAY_SCRIPT] })
-    await askOverlay(tabId, { type: 'ping' })
-    return true
   }
   catch {
     return false
   }
+  return hasOverlay(tabId)
 }
 
+async function startCommenting(tabId: number) {
+  if (!await ensureOverlay(tabId))
+    throw new Error('Chrome does not allow comments on this page')
+  await askOverlay(tabId, { type: 'start-commenting' })
+}
+
+/** For the shortcut and the menu, which have no place of their own to show an error. */
 async function tellOverlay(tab: Tab | undefined, request: OverlayRequest) {
   if (tab?.id === undefined || !await ensureOverlay(tab.id))
     return flashBadge('✕')
   await askOverlay(tab.id, request)
 }
 
-async function copyOrStart(tab: Tab) {
-  const hasOverlay = tab.id !== undefined && await ensureOverlay(tab.id)
-  if (hasOverlay)
-    await askOverlay(tab.id!, { type: 'save-draft' })
-
-  const comments = await readComments()
-  if (!comments.length)
-    return tellOverlay(tab, { type: 'toggle-comment-mode' })
-
-  try {
-    await browser.action.setBadgeText({ text: '…' })
-    await copyComments(comments)
-  }
-  catch (error) {
-    console.error('Copy failed', error)
-    await showCount(comments.length)
-    return hasOverlay
-      ? tellOverlay(tab, { type: 'toast', toast: { text: 'Could not copy. Your comments are safe. Press the toolbar icon again.', isError: true } })
-      : flashBadge('✕')
-  }
-  await removeComments(comments.map(comment => comment.id))
-  await flashBadge('✓')
-  if (hasOverlay) {
-    const what = comments.length === 1 ? '1 comment' : `${comments.length} comments`
-    await tellOverlay(tab, { type: 'toast', toast: { text: `Copied ${what}. Paste into your AI app.`, canUndo: true } })
-  }
+async function saveDraft(tabId: number) {
+  if (await hasOverlay(tabId))
+    await askOverlay(tabId, { type: 'save-draft' })
 }
 
-let isCopying = false
+async function copyAndClear(): Promise<number> {
+  const comments = await readComments()
+  if (comments.length) {
+    await copyComments(comments)
+    await removeComments(comments.map(comment => comment.id))
+  }
+  return comments.length
+}
 
 export default defineBackground(() => {
   browser.runtime.onInstalled.addListener(() => {
@@ -97,19 +88,6 @@ export default defineBackground(() => {
 
   browser.commands.onCommand.addListener((_command, tab) => tellOverlay(tab, { type: 'toggle-comment-mode' }))
 
-  browser.action.onClicked.addListener(async (tab) => {
-    // A second press during a copy would copy the same comments twice, then start comment mode.
-    if (isCopying)
-      return
-    isCopying = true
-    try {
-      await copyOrStart(tab)
-    }
-    finally {
-      isCopying = false
-    }
-  })
-
   answer<BackgroundRequest>((request, sender) => {
     switch (request.type) {
       case 'capture': return takeShot(sender.tab!.windowId, request.box, request.viewportWidth)
@@ -117,10 +95,13 @@ export default defineBackground(() => {
       case 'edit': return editComment(request.edit)
       case 'delete': return removeComments([request.id])
       case 'undo': return undoRemove()
+      case 'start-commenting': return startCommenting(request.tabId)
+      case 'save-draft': return saveDraft(request.tabId)
+      case 'copy': return copyAndClear()
     }
   })
 
-  browser.action.setBadgeBackgroundColor({ color: '#d9480f' })
+  browser.action.setBadgeBackgroundColor({ color: '#c2410c' })
   browser.action.setBadgeTextColor({ color: '#ffffff' })
   onCommentsChanged(comments => showCount(comments.length))
   readComments().then(comments => showCount(comments.length))

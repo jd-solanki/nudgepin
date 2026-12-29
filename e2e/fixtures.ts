@@ -40,20 +40,78 @@ interface Fixtures {
   worker: Worker
   /** An http:// address that is not localhost, where the page itself has no clipboard access. */
   site: string
-  pressIcon: (page: Page) => Promise<void>
+  /** Presses the toolbar icon. */
+  openPopup: (page: Page) => Promise<Popup>
   /** Pastes into a plain text box and returns what an app would receive. */
   paste: () => Promise<{ text: string, files: { type: string, dataUrl: string }[] }>
 }
 
 /** Playwright's protocol types do not list the Extensions commands. */
 interface RawSession {
-  send: (method: string, params: object) => Promise<void>
+  send: (method: string, params?: object) => Promise<any>
+  on: (event: string, listener: (event: any) => void) => void
+}
+
+/** Drives the real popup over the raw protocol, because Playwright does not list popups as pages. */
+export class Popup {
+  private constructor(private session: RawSession, private sessionId: string) {}
+
+  static async attach(session: RawSession): Promise<Popup> {
+    let targetId: string | undefined
+    await expect.poll(async () => {
+      const { targetInfos } = await session.send('Target.getTargets')
+      targetId = targetInfos.find((target: any) => target.type === 'page' && target.url.endsWith('/popup.html'))?.targetId
+      return targetId
+    }).toBeTruthy()
+    const { sessionId } = await session.send('Target.attachToTarget', { targetId })
+    const popup = new Popup(session, sessionId)
+    await expect.poll(() => popup.evaluate('!!document.querySelector("main")')).toBe(true)
+    return popup
+  }
+
+  private lastId = 0
+
+  send(method: string, params: object = {}): Promise<any> {
+    const id = ++this.lastId
+    return new Promise((resolve, reject) => {
+      this.session.on('Target.receivedMessageFromTarget', ({ sessionId, message }) => {
+        const reply = JSON.parse(message)
+        if (sessionId === this.sessionId && reply.id === id)
+          reply.error ? reject(new Error(reply.error.message)) : resolve(reply.result)
+      })
+      this.session.send('Target.sendMessageToTarget', { sessionId: this.sessionId, message: JSON.stringify({ id, method, params }) })
+        .catch(reject)
+    })
+  }
+
+  async evaluate(expression: string): Promise<any> {
+    const { result } = await this.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })
+    return result.value
+  }
+
+  text(): Promise<string> {
+    return this.evaluate('document.body.innerText')
+  }
+
+  async press(button: string) {
+    const isFound = await this.evaluate(`(() => {
+      const button = [...document.querySelectorAll('button')].find(button => button.innerText === ${JSON.stringify(button)})
+      setTimeout(() => button?.click())
+      return !!button
+    })()`)
+    expect(isFound, `button "${button}"`).toBe(true)
+  }
+
+  async copyAndClear(count: string) {
+    await this.press('Copy and clear')
+    await expect.poll(() => this.text()).toContain(`Copied ${count}\n`)
+  }
 }
 
 /** Right after an install, the worker exists before its script has run. */
 async function readyWorker(context: BrowserContext): Promise<Worker> {
   const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker')
-  await expect.poll(() => worker.evaluate(() => (globalThis as any).chrome.action.onClicked.hasListeners())).toBe(true)
+  await expect.poll(() => worker.evaluate(() => (globalThis as any).chrome.runtime.onMessage.hasListeners())).toBe(true)
   return worker
 }
 
@@ -93,13 +151,14 @@ export const test = base.extend<Fixtures>({
     await use(`http://app.test:${(server.address() as AddressInfo).port}`)
     server.close()
   },
-  pressIcon: async ({ context }, use) => {
+  openPopup: async ({ context }, use) => {
     await use(async (page) => {
       const worker = await readyWorker(context)
-      const session = await context.browser()!.newBrowserCDPSession()
+      const session = await context.browser()!.newBrowserCDPSession() as unknown as RawSession
       const { targetInfos } = await session.send('Target.getTargets', { filter: [{ type: 'tab' }] })
-      const tab = targetInfos.find(target => target.url === page.url())!
-      await (session as unknown as RawSession).send('Extensions.triggerAction', { id: new URL(worker.url()).host, targetId: tab.targetId })
+      const tab = targetInfos.find((target: any) => target.url === page.url())
+      await session.send('Extensions.triggerAction', { id: new URL(worker.url()).host, targetId: tab.targetId })
+      return Popup.attach(session)
     })
   },
   paste: async ({ context, site }, use) => {
@@ -129,8 +188,8 @@ export const test = base.extend<Fixtures>({
 
 export const expect = test.expect
 
-export async function startCommenting(page: Page, pressIcon: Fixtures['pressIcon']) {
-  await pressIcon(page)
+export async function startCommenting(page: Page, openPopup: Fixtures['openPopup']) {
+  await (await openPopup(page)).press('Add comment')
   await expect(page.getByText('Click an item or select text to comment.')).toBeVisible()
 }
 

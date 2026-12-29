@@ -2,7 +2,7 @@ import { cropAround } from '@/utils/crop'
 import type { Box } from '@/utils/types'
 import { createCanvas, loadImage, toDataUrl } from './image'
 
-const ACCENT = '#d9480f'
+const ACCENT = '#c2410c'
 /** Chrome allows two captures per second. */
 const CAPTURE_COOLDOWN_MS = 600
 

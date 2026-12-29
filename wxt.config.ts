@@ -15,7 +15,6 @@ export default defineConfig({
     minimum_chrome_version: CHROME,
     permissions: ['storage', 'unlimitedStorage', 'clipboardWrite', 'contextMenus', 'scripting'],
     host_permissions: ['<all_urls>'],
-    action: { default_title: 'Pinpoint: add a comment, or copy your comments' },
     commands: {
       'toggle-comment-mode': {
         suggested_key: { default: 'Alt+Shift+C' },

@@ -2,7 +2,7 @@
 import { computed, nextTick, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import type { ContentScriptContext } from 'wxt/utils/content-script-context'
 import { answer, askBackground } from '@/utils/messages'
-import type { OverlayRequest, Toast } from '@/utils/messages'
+import type { OverlayRequest } from '@/utils/messages'
 import { pageKey } from '@/utils/page-key'
 import { onCommentsChanged, readComments, readImages } from '@/utils/storage'
 import type { Attachment, Box, PageComment, Point, Target } from '@/utils/types'
@@ -12,6 +12,12 @@ import { describeTarget, elementAt, findElement, locatePin, selectedRange, toBox
 import type { PinPosition } from './target'
 
 const { ctx, host } = defineProps<{ ctx: ContentScriptContext, host: HTMLElement }>()
+
+interface Toast {
+  text: string
+  canUndo?: boolean
+  isError?: boolean
+}
 
 interface Draft {
   /** Set when the draft edits a stored comment. */
@@ -289,11 +295,12 @@ async function undo() {
   toast.value = undefined
 }
 
-// --- Requests from the toolbar icon, the shortcut and the menu ---
+// --- Requests from the popup, the shortcut and the menu ---
 
 onScopeDispose(answer<OverlayRequest>((request) => {
   switch (request.type) {
     case 'ping': return
+    case 'start-commenting': return setPicking(true)
     case 'toggle-comment-mode': return setPicking(!isPicking.value)
     case 'comment-at-context-menu': {
       if (!contextMenu?.element.isConnected || draft.value)
@@ -306,17 +313,12 @@ onScopeDispose(answer<OverlayRequest>((request) => {
       closeUnchangedDraft()
       return saveDraft()
     }
-    case 'toast': {
-      setPicking(false)
-      bringToFront()
-      toast.value = request.toast
-    }
   }
 }))
 </script>
 
 <template>
-  <div class="layer" :data-hidden="isCapturing || undefined">
+  <div class="layer theme" :data-hidden="isCapturing || undefined">
     <div
       v-if="hoverBox && !draft"
       class="highlight"
@@ -369,7 +371,7 @@ onScopeDispose(answer<OverlayRequest>((request) => {
       </div>
       <div v-if="isPicking" class="bar">
         <span>Click an item or select text to comment.</span>
-        <span v-if="comments.length" class="hint">Toolbar icon copies {{ comments.length === 1 ? '1 comment' : `all ${comments.length}` }}.</span>
+        <span v-if="comments.length" class="hint">Toolbar icon shows {{ comments.length === 1 ? 'your comment' : `your ${comments.length} comments` }}.</span>
         <button type="button" @click="setPicking(false)">
           Stop <kbd>Esc</kbd>
         </button>

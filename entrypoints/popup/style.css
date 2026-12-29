@@ -1,0 +1,127 @@
+@import '@/assets/theme.css';
+
+:root {
+  color-scheme: light dark;
+}
+
+/* A minimum, because Chrome can make the popup wider than its content to fit a scrollbar. */
+body {
+  min-width: 380px;
+  margin: 0;
+}
+
+main {
+  background: var(--surface);
+}
+
+.comments {
+  margin: 0;
+  padding: 0 16px;
+  list-style: none;
+
+  & li {
+    display: flex;
+    gap: 10px;
+    padding: 14px 0;
+  }
+
+  & li + li {
+    border-top: 1px solid var(--line);
+  }
+
+  & p {
+    margin: 0;
+  }
+
+  & img {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+}
+
+.number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 5px;
+  border-radius: 12px 12px 12px 3px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.details {
+  flex: 1;
+  min-width: 0;
+}
+
+.note {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.page {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shot {
+  display: block;
+  max-width: 100%;
+  max-height: 180px;
+  margin-top: 8px;
+}
+
+.attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+
+  & img {
+    width: 72px;
+    height: 72px;
+    object-fit: cover;
+  }
+}
+
+.empty {
+  padding: 28px 24px 20px;
+  text-align: center;
+
+  & h1 {
+    margin: 0 0 4px;
+    font-size: 16px;
+  }
+
+  & p {
+    margin: 0;
+    color: var(--muted);
+  }
+}
+
+/* Sticky, because Chrome picks the popup's height from the space on the screen. */
+footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 10px 12px;
+  background: var(--surface);
+
+  & .error {
+    width: 100%;
+    padding: 0 4px 8px;
+  }
+}
+
+.comments ~ footer {
+  border-top: 1px solid var(--line);
+}

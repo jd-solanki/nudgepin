@@ -1,3 +1,5 @@
+@import '@/assets/theme.css';
+
 /* `!important` because WXT's reset (`all: initial !important`) and the page both style the host. */
 :host {
   position: fixed !important;
@@ -9,56 +11,15 @@
   color-scheme: light dark !important;
 }
 
-.layer {
-  --accent: #d9480f;
-  --surface: light-dark(#fff, #25262b);
-  --text: light-dark(#212529, #f1f3f5);
-  --muted: light-dark(#5c636a, #adb5bd);
-  --line: light-dark(#dee2e6, #45474d);
-  --shadow: 0 1px 2px rgb(0 0 0 / 20%), 0 8px 24px rgb(0 0 0 / 22%);
-  color: var(--text);
-  font: 14px/1.45 system-ui, sans-serif;
-
-  &[data-hidden] {
-    visibility: hidden;
-  }
-}
-
-*,
-*::before {
-  box-sizing: border-box;
-}
-
-button {
-  padding: 5px 10px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
-
-  &:hover {
-    background: light-dark(#f1f3f5, #373a40);
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: default;
-  }
-}
-
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.layer[data-hidden] {
+  visibility: hidden;
 }
 
 .highlight {
   position: fixed;
   border-radius: 3px;
   outline: 2px solid var(--accent);
-  background: rgb(217 72 15 / 10%);
+  background: rgb(194 65 12 / 10%);
 }
 
 .pin {
@@ -81,7 +42,7 @@ button {
   pointer-events: auto;
 
   &:hover {
-    background: #b93a08;
+    background: #9a3412;
   }
 
   &[data-lost] {
@@ -126,14 +87,6 @@ button {
   }
 }
 
-.spacer {
-  flex: 1;
-}
-
-.quiet {
-  color: var(--muted);
-}
-
 .danger {
   margin-left: -6px;
 }
@@ -142,15 +95,8 @@ button {
   color: light-dark(#c92a2a, #ff8787);
 }
 
-.primary,
-.primary:hover {
-  background: var(--accent);
-  color: #fff;
-}
-
-.error {
+.composer .error {
   margin: 6px 4px 0;
-  color: light-dark(#c92a2a, #ff8787);
 }
 
 .attachments {

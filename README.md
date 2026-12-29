@@ -4,10 +4,10 @@ A Chrome extension to pin comments on any web page, then copy them all with one 
 
 ```mermaid
 flowchart LR
-  A[Press the toolbar icon] --> B[Click an item or select text]
+  A[Press the toolbar icon, then Add comment] --> B[Click an item or select text]
   B --> C[Write a comment]
   C --> B
-  C --> D[Press the icon again]
+  C --> D[Press the icon, then Copy and clear]
   D --> E[Paste into your AI app]
 ```
 
@@ -24,11 +24,11 @@ After a new build, click the reload button on the Pinpoint card in `chrome://ext
 
 ## Use
 
-- **Icon:** starts comment mode when you have no comments. When you have comments, it copies them all and starts a fresh list.
-- **`Alt+Shift+C`**, or right-click and **Add comment**: adds more comments. Change the shortcut in `chrome://extensions/shortcuts`.
+- **Icon:** opens the list of your comments and their pictures. **Copy and clear** copies them all and starts a fresh list.
+- **Add comment** in the list, **`Alt+Shift+C`**, or the right-click menu: starts comment mode. Change the shortcut in `chrome://extensions/shortcuts`.
 - **Enter** saves a comment. **Shift+Enter** adds a line. **Esc** closes.
 - **Paste a picture** into a comment to attach it.
-- **Undo:** use the message after a copy, or right-click the icon and choose **Undo last copy or delete**.
+- **Undo:** use the button after a copy, or right-click the icon and choose **Undo last copy or delete**.
 
 The copy holds text and one picture. Some apps keep only one of them, so the picture also shows your comments.
 

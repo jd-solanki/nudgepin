@@ -6,19 +6,18 @@ export type BackgroundRequest =
   | { type: 'edit', edit: CommentEdit }
   | { type: 'delete', id: string }
   | { type: 'undo' }
+  | { type: 'start-commenting', tabId: number }
+  /** Saves what the user typed on the page but did not save yet. */
+  | { type: 'save-draft', tabId: number }
+  /** Copies every comment, then clears the list. Answers with how many it copied. */
+  | { type: 'copy' }
 
 export type OverlayRequest =
   | { type: 'ping' }
+  | { type: 'start-commenting' }
   | { type: 'toggle-comment-mode' }
   | { type: 'comment-at-context-menu' }
   | { type: 'save-draft' }
-  | { type: 'toast', toast: Toast }
-
-export interface Toast {
-  text: string
-  canUndo?: boolean
-  isError?: boolean
-}
 
 type Reply<T> = { ok: true, value: T } | { ok: false, error: string }
 

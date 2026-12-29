@@ -79,7 +79,7 @@ export async function drawSheet(cards: SheetCard[]): Promise<Blob> {
     context.roundRect(x, y, cardWidth, card.height, 12)
     context.fill()
 
-    context.fillStyle = '#d9480f'
+    context.fillStyle = '#c2410c'
     context.beginPath()
     context.arc(x + PADDING + BADGE / 2, y + PADDING + BADGE / 2, BADGE / 2, 0, Math.PI * 2)
     context.fill()
