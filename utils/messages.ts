@@ -1,3 +1,4 @@
+import { isOrphan } from './orphan'
 import type { Box, CommentEdit, NewComment } from './types'
 
 export type BackgroundRequest =
@@ -16,6 +17,7 @@ export type OverlayRequest =
   | { type: 'ping' }
   | { type: 'start-commenting' }
   | { type: 'stop-commenting' }
+  | { type: 'is-commenting' }
   | { type: 'toggle-comment-mode' }
   | { type: 'comment-at-context-menu' }
   | { type: 'save-draft' }
@@ -50,5 +52,8 @@ export function answer<R>(handle: (request: R, sender: Sender) => unknown): () =
     return true
   }
   browser.runtime.onMessage.addListener(listener)
-  return () => browser.runtime.onMessage.removeListener(listener)
+  return () => {
+    if (!isOrphan())
+      browser.runtime.onMessage.removeListener(listener)
+  }
 }

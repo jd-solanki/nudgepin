@@ -19,17 +19,15 @@ Only to show your comments to you, and to put them on your clipboard when you pr
 
 ## Who gets this data
 
-Nobody. Nudgepin has no server, no account, no analytics and no ads. It sends nothing over the network. After a copy, you choose where to paste it.
+Nobody. Nudgepin has no server, no account, no analytics and no ads. The extension sends nothing over the network. After a copy, you choose where to paste it.
+
+On a Mac, the install command adds a background job that asks GitHub for the latest release every six hours. GitHub sees that request like any other visit, with your IP address. The job sends nothing about you or your comments.
 
 ## How to delete it
 
 - Delete one comment: click its pin on the page, then **Delete**.
 - Clear all comments: press **Copy and clear**. Nudgepin keeps the last copied or deleted comments, so that Undo works, until the next copy or delete replaces them.
-- Delete everything: remove the extension from your browser.
-
-## Limited use
-
-The use of information that Nudgepin gets from your browser complies with the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the Limited Use requirements.
+- Delete everything: remove the extension from your browser. On a Mac, also run the uninstall command from the [README](README.md).
 
 ## Questions
 

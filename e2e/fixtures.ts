@@ -35,7 +35,7 @@ const EXTENSION = path.resolve('dist/chrome-mv3')
 interface Fixtures {
   /** Off: the test installs the extension itself, with `install`. */
   isInstalled: boolean
-  install: () => Promise<void>
+  install: (folder?: string) => Promise<void>
   context: BrowserContext
   worker: Worker
   /** An http:// address that is not localhost, where the page itself has no clipboard access. */
@@ -109,7 +109,7 @@ export class Popup {
 }
 
 /** Right after an install, the worker exists before its script has run. */
-async function readyWorker(context: BrowserContext): Promise<Worker> {
+export async function readyWorker(context: BrowserContext): Promise<Worker> {
   const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker')
   await expect.poll(() => worker.evaluate(() => (globalThis as any).chrome.runtime.onMessage.hasListeners())).toBe(true)
   return worker
@@ -138,9 +138,14 @@ export const test = base.extend<Fixtures>({
     await use(await readyWorker(context))
   },
   install: async ({ context }, use) => {
-    await use(async () => {
+    await use(async (folder = EXTENSION) => {
+      const settings = await context.newPage()
+      await settings.goto('chrome://extensions')
+      // As for real users. Without it, Chrome turns an unpacked extension off when it reloads.
+      await settings.evaluate(() => (globalThis as any).chrome.developerPrivate.updateProfileConfiguration({ inDeveloperMode: true }))
+      await settings.close()
       const session = await context.browser()!.newBrowserCDPSession()
-      await (session as unknown as RawSession).send('Extensions.loadUnpacked', { path: EXTENSION })
+      await (session as unknown as RawSession).send('Extensions.loadUnpacked', { path: folder })
     })
   },
   // eslint-disable-next-line no-empty-pattern

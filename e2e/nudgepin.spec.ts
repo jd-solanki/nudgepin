@@ -1,6 +1,6 @@
-import { writeFileSync } from 'node:fs'
+import { cpSync, readFileSync, writeFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
-import { addComment, badge, expect, startCommenting, test, visibleChanges } from './fixtures'
+import { addComment, badge, expect, readyWorker, startCommenting, test, visibleChanges } from './fixtures'
 
 const pin = (number: number) => ({ name: new RegExp(`^Edit comment ${number}:`) })
 
@@ -268,6 +268,38 @@ test.describe('installed later', () => {
     await startCommenting(page, openPopup)
     await addComment(page, '#buy', 'Old tab')
     await expect(page.getByRole('button', pin(1))).toBeVisible()
+  })
+
+  test('restarts into new files, but not while I write a comment', async ({ page, context, site, install, openPopup }, info) => {
+    const folder = info.outputPath('extension')
+    cpSync('dist/chrome-mv3', folder, { recursive: true })
+    const setVersion = (version: string) => {
+      const manifest = JSON.parse(readFileSync(`${folder}/manifest.json`, 'utf8'))
+      writeFileSync(`${folder}/manifest.json`, JSON.stringify({ ...manifest, version }))
+    }
+    const runningVersion = async () => (await readyWorker(context)).evaluate(() => (globalThis as any).chrome.runtime.getManifest().version)
+    const checkForUpdate = async () => (await readyWorker(context)).evaluate(() =>
+      (globalThis as any).chrome.alarms.onAlarm.dispatch({ name: 'check-for-update' }))
+
+    setVersion('1.0.0')
+    await page.goto(site)
+    await install(folder)
+    await startCommenting(page, openPopup)
+    await page.locator('#buy').click({ position: { x: 5, y: 5 } })
+    await page.getByRole('textbox', { name: 'Comment' }).fill('Half a sen')
+
+    setVersion('2.0.0')
+    await checkForUpdate()
+    await page.waitForTimeout(1500)
+    expect(await runningVersion()).toBe('1.0.0')
+    await page.getByRole('textbox', { name: 'Comment' }).pressSequentially('tence')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('button', pin(1))).toBeVisible()
+    await page.keyboard.press('Escape')
+
+    await checkForUpdate()
+    await expect.poll(() => runningVersion().catch(() => 'restarting')).toBe('2.0.0')
+    await expect(page.getByRole('button', { name: 'Edit comment 1: Half a sentence' })).toBeVisible()
   })
 
   test('an extension reload stops comment mode and keeps the pins, without a page refresh', async ({ page, site, install, openPopup }) => {

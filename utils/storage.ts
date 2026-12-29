@@ -1,3 +1,4 @@
+import { isOrphan } from './orphan'
 import type { PageComment } from './types'
 
 /** Storage layout. The background is the only writer, so writes from two tabs cannot collide. */
@@ -26,5 +27,8 @@ export function onCommentsChanged(listener: (comments: PageComment[]) => void): 
       listener((changes[COMMENTS_KEY].newValue ?? []) as PageComment[])
   }
   browser.storage.onChanged.addListener(onChanged)
-  return () => browser.storage.onChanged.removeListener(onChanged)
+  return () => {
+    if (!isOrphan())
+      browser.storage.onChanged.removeListener(onChanged)
+  }
 }

@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    # These change nothing for users, and a new submit sends the extension back to the start of the review queue.
+    # These change nothing for users.
     paths-ignore:
       - '**/*.md'
-      - 'store/**'
+      - 'docs/**'
       - 'tests/**'
       - 'e2e/**'
 
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: package.json
-          # A shared cache could carry changed files into a job that holds store secrets.
+          # A shared cache could carry changed files into a release that installs itself on every user's computer.
           package-manager-cache: false
 
       - run: pnpm install --frozen-lockfile
@@ -50,20 +50,6 @@ jobs:
       - run: pnpm test:e2e
       - run: pnpm zip
 
-      # The store API cannot create an item, so this waits until the first manual upload gives an ID.
-      - name: Submit to the Chrome Web Store
-        if: vars.CHROME_EXTENSION_ID != ''
-        run: pnpm wxt submit --chrome-zip dist/*-chrome.zip
-        env:
-          CHROME_API_VERSION: v2
-          # The store refuses an upload while an older version waits for review.
-          CHROME_CANCEL_PENDING: 'true'
-          CHROME_EXTENSION_ID: ${{ vars.CHROME_EXTENSION_ID }}
-          CHROME_PUBLISHER_ID: ${{ vars.CHROME_PUBLISHER_ID }}
-          CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL: ${{ vars.CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL }}
-          CHROME_SERVICE_ACCOUNT_PRIVATE_KEY: ${{ secrets.CHROME_SERVICE_ACCOUNT_PRIVATE_KEY }}
-
-      # After the store, so that a failed submit leaves no tag and no GitHub release behind.
       - name: Tag this commit
         run: git tag "$TAG" && git push origin "$TAG"
         env:

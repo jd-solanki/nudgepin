@@ -4,6 +4,7 @@ import { onCommentsChanged, readComments } from '@/utils/storage'
 import { addComment, editComment, removeComments, undoRemove } from './comments'
 import { copyComments } from './copy'
 import { takeShot } from './screenshot'
+import { watchForUpdates } from './update'
 
 const OVERLAY_SCRIPT = '/content-scripts/overlay.js'
 const FLASH_MS = 2000
@@ -101,6 +102,8 @@ export default defineBackground(() => {
   })
 
   browser.commands.onCommand.addListener((_command, tab) => tellOverlay(tab, { type: 'toggle-comment-mode' }))
+
+  watchForUpdates()
 
   answer<BackgroundRequest>((request, sender) => {
     switch (request.type) {

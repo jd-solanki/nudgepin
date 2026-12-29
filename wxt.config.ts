@@ -13,7 +13,7 @@ export default defineConfig({
   manifest: {
     name: 'Nudgepin',
     minimum_chrome_version: CHROME,
-    permissions: ['storage', 'unlimitedStorage', 'clipboardWrite', 'contextMenus', 'scripting'],
+    permissions: ['storage', 'unlimitedStorage', 'clipboardWrite', 'contextMenus', 'scripting', 'alarms'],
     host_permissions: ['<all_urls>'],
     commands: {
       'toggle-comment-mode': {
