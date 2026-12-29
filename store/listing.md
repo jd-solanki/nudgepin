@@ -30,7 +30,7 @@ Text to paste into the [Developer Dashboard](https://chrome.google.com/webstore/
 > PRIVATE
 > Your comments stay in your browser. No account, no server, no tracking.
 
-**Screenshots:** the PNG files in this folder.
+**Screenshots:** `screenshot-1.png` and `screenshot-2.png` in this folder.
 
 ## Privacy tab
 
