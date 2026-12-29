@@ -43,3 +43,28 @@ Comments stay in your browser. Pinpoint sends nothing to a server.
 
 - `pnpm dev`: build on each change, in a separate Chrome.
 - `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`: checks. Run `pnpm exec playwright install chromium` once before the last one.
+
+## Release
+
+`pnpm release` runs all checks, asks for the new version, then commits, tags and pushes it. The tag starts `.github/workflows/release.yml`:
+
+```mermaid
+flowchart LR
+  A[pnpm release] --> B[Tag v*]
+  B --> C[Check and zip]
+  C --> D[Submit to the Chrome Web Store]
+  D --> E[GitHub release with changelog and zip]
+```
+
+The changelog comes from the commit messages: `feat:` and `fix:` commits show up in it.
+
+The store step is skipped until these exist in the GitHub repository settings, under **Secrets and variables > Actions**:
+
+| Name | Kind | Where to find it |
+| --- | --- | --- |
+| `CHROME_EXTENSION_ID` | Variable | Developer Dashboard, on the item, after the first manual upload |
+| `CHROME_PUBLISHER_ID` | Variable | Developer Dashboard, **Publisher > Settings** |
+| `CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL` | Variable | [Google Cloud service account](https://developer.chrome.com/docs/webstore/service-accounts), also added in the Developer Dashboard |
+| `CHROME_SERVICE_ACCOUNT_PRIVATE_KEY` | Secret | `private_key` in the JSON key of that service account |
+
+The text for the store page is in `store/listing.md`.
