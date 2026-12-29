@@ -35,7 +35,7 @@ test('comments on two pages, then copies all from the list', async ({ page, site
 
   const popup = await openPopup(page)
   expect(await popup.text()).toMatch(/1\s+Make this green\s+Home\s+2\s+Wrong link\s+Home\s+3\s+Shorter title\s+About/)
-  expect(await popup.evaluate('[...document.images].filter(image => image.naturalWidth > 0).map(image => image.alt)'))
+  await expect.poll(() => popup.evaluate('[...document.images].filter(image => image.naturalWidth > 0).map(image => image.alt)'))
     .toEqual(['Screenshot for comment 1', 'Screenshot for comment 2', 'Screenshot for comment 3'])
   await popup.copyAndClear('3 comments')
   await expect(page.getByRole('button', pin(3))).toHaveCount(0)
@@ -206,11 +206,11 @@ test('lists attached pictures, and Undo in the popup brings the list back', asyn
   await expect(page.getByRole('dialog')).toBeHidden()
   const popup = await openPopup(page)
   const pictures = 'document.querySelectorAll(".attachments img").length'
-  expect(await popup.evaluate(pictures)).toBe(1)
+  await expect.poll(() => popup.evaluate(pictures)).toBe(1)
   await popup.copyAndClear('1 comment')
   await popup.press('Undo')
   await expect.poll(() => popup.text()).toContain('With a picture')
-  expect(await popup.evaluate(pictures)).toBe(1)
+  await expect.poll(() => popup.evaluate(pictures)).toBe(1)
 })
 
 test('keeps the footer in view when the list is long', async ({ page, site, openPopup }) => {
