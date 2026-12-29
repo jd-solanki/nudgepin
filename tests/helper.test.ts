@@ -162,19 +162,22 @@ describe.each(PLATFORMS)('on %s', (platform) => {
 // Only on throwaway computers, such as GitHub's: it installs Nudgepin and its background job for real.
 describe.runIf(process.env.NUDGEPIN_TEST_REAL_JOB)('with the real background job', () => {
   const folder = path.join(homedir(), FOLDER[THIS_PLATFORM])
-  const JOB: Record<Platform, { setVariable: string[], start: string[], show: string[] }> = {
+  const JOB: Record<Platform, { setVariable: string[], unsetVariable: string[], start: string[], show: string[] }> = {
     mac: {
       setVariable: ['launchctl', 'setenv', 'NUDGEPIN_RELEASES_URL'],
+      unsetVariable: ['launchctl', 'unsetenv', 'NUDGEPIN_RELEASES_URL'],
       start: ['sh', '-c', 'launchctl kickstart gui/$(id -u)/io.github.jd-solanki.nudgepin'],
       show: ['sh', '-c', 'launchctl print gui/$(id -u)/io.github.jd-solanki.nudgepin 2>&1 || true'],
     },
     linux: {
       setVariable: ['sh', '-c', 'systemctl --user set-environment "NUDGEPIN_RELEASES_URL=$0"'],
+      unsetVariable: ['systemctl', '--user', 'unset-environment', 'NUDGEPIN_RELEASES_URL'],
       start: ['systemctl', '--user', 'start', 'nudgepin.service'],
       show: ['sh', '-c', 'systemctl --user list-timers --all; journalctl --user -u nudgepin.service --no-pager'],
     },
     windows: {
       setVariable: ['setx', 'NUDGEPIN_RELEASES_URL'],
+      unsetVariable: ['reg', 'delete', 'HKCU\\Environment', '/f', '/v', 'NUDGEPIN_RELEASES_URL'],
       start: ['powershell.exe', '-NoProfile', '-Command', 'Start-ScheduledTask -TaskName "Nudgepin update"'],
       show: ['powershell.exe', '-NoProfile', '-Command', 'Get-ScheduledTask "Nudgepin update" -ErrorAction SilentlyContinue | Get-ScheduledTaskInfo | Out-String; exit 0'],
     },
@@ -200,6 +203,7 @@ describe.runIf(process.env.NUDGEPIN_TEST_REAL_JOB)('with the real background job
       expect(updated(), await call(job.show)).toBe(true)
     }
     finally {
+      await call(job.unsetVariable)
       const { code, output } = await run('uninstall')
       expect(code, output).toBe(0)
     }
